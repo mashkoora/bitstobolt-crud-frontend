@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>User CRUD App</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(120deg, #667eea, #764ba2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .container {
+      background: #ffffff;
+      width: 100%;
+      max-width: 500px;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 20px;
+    }
+
+    h3 {
+      color: #555;
+      margin-top: 25px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      background: #667eea;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: #5a67d8;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 15px;
+    }
+
+    li {
+      background: #f7f7f7;
+      margin-bottom: 10px;
+      padding: 12px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .user-info {
+      font-size: 14px;
+      color: #333;
+    }
+
+    .actions button {
+      border: none;
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-left: 5px;
+    }
+
+    .btn-edit {
+      background: #f6ad55;
+      color: #fff;
+    }
+
+    .btn-edit:hover {
+      background: #ed8936;
+    }
+
+    .btn-delete {
+      background: #e53e3e;
+      color: #fff;
+    }
+
+    .btn-delete:hover {
+      background: #c53030;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h1>User CRUD App</h1>
+
+    <h3>Add / Edit User</h3>
+
+    <div class="form-group">
+      <input id="name" placeholder="Name" />
+    </div>
+
+    <div class="form-group">
+      <input id="email" placeholder="Email" />
+    </div>
+
+    <div class="form-group">
+      <input id="age" type="number" placeholder="Age" />
+    </div>
+
+    <button class="btn-primary" onclick="saveUser()">Save User</button>
+
+    <h3>Users List</h3>
+    <ul id="userList"></ul>
+  </div>
+
+<script>
+  let editingUserId = null;
+  const API_URL = "https://bitstobolt-crud.onrender.com/users";
+
+  async function loadUsers() {
+    const res = await fetch(API_URL);
+    const users = await res.json();
+
+    const list = document.getElementById("userList");
+    list.innerHTML = "";
+
+    users.forEach(user => {
+      const li = document.createElement("li");
+
+      li.innerHTML = `
+        <div class="user-info">
+          <strong>${user.name}</strong><br />
+          ${user.email} — Age: ${user.age}
+        </div>
+        <div class="actions">
+          <button class="btn-edit"
+            onclick="editUser('${user._id}', '${user.name}', '${user.email}', '${user.age}')">
+            Edit
+          </button>
+          <button class="btn-delete"
+            onclick="deleteUser('${user._id}')">
+            Delete
+          </button>
+        </div>
+      `;
+
+      list.appendChild(li);
+    });
+  }
+
+  async function saveUser() {
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const age = document.getElementById("age").value;
+
+    if (!name || !email) {
+      alert("Name and Email are required");
+      return;
+    }
+
+    if (editingUserId) {
+      // UPDATE
+      await fetch(`${API_URL}/${editingUserId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, age })
+      });
+      editingUserId = null;
+    } else {
+      // CREATE
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, age })
+      });
+    }
+
+    document.getElementById("name").value = "";
+    document.getElementById("email").value = "";
+    document.getElementById("age").value = "";
+
+    loadUsers();
+  }
+
+  function editUser(id, name, email, age) {
+    document.getElementById("name").value = name;
+    document.getElementById("email").value = email;
+    document.getElementById("age").value = age;
+    editingUserId = id;
+  }
+
+  async function deleteUser(id) {
+    await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+    loadUsers();
+  }
+
+  loadUsers();
+</script>
+
+</body>
+</html>
